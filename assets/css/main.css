@@ -296,6 +296,14 @@ html.js .reveal.in { opacity: 1; transform: none; }
   .nav-links a:nth-child(2) { display: none; }
 }
 
+@media (max-width: 480px) {
+  .nav { padding: 12px 16px; }
+  .nav-mark { font-size: 18px; gap: 8px; }
+  .nav-links { gap: 12px; }
+  .nav-links a:nth-child(3) { display: none; }
+  .nav-gh { padding: 6px 12px; }
+}
+
 /* ---------- accessibility ---------- */
 .ctl-help { font-size: 12px; color: var(--bone-faint); margin: -6px 0 10px; }
 a:focus-visible, button:focus-visible, input:focus-visible {
