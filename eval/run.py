@@ -17,7 +17,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
     pg = b.new_page(); errs=[]
     pg.on('pageerror', lambda e: errs.append(str(e)[:150]))
-    pg.goto('http://127.0.0.1:8911/eval/harness.html'); pg.wait_for_function('window.ready===true', timeout=90000); pg.evaluate({'base':'0','fixed':'0','fill0':'window.__fill=0','fill0swap':'window.__fill=0;window.__swap=1','swap':'window.__swap=1'}[VAR])
+    pg.goto('http://127.0.0.1:8911/eval/harness.html'); pg.wait_for_function('window.ready===true', timeout=90000); pg.evaluate({'base':'window.__fill=-2;window.__swap=0','fixed':'0','fill0':'window.__fill=0;window.__swap=0','swap':'window.__fill=-2;window.__swap=1'}[VAR])
     for vid in clips:
         if vid in done: continue
         if time.time() - t0 > 100 or len(done) >= LIM: break

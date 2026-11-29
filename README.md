@@ -35,8 +35,9 @@ webcam ──► MediaPipe hand + pose landmarkers ──► 75 points × (x, y)
 
 - **Landmarks.** MediaPipe's hand landmarker (2 hands, 21 points each) and pose landmarker (33
   body points) turn each frame into 150 numbers. A missing detection is zeros, the same
-  encoding the training landmarks use. Left and right hands are swapped from MediaPipe's labels,
-  because MediaPipe reports handedness for a mirrored image and the camera stream is not mirrored.
+  encoding the training landmarks use. Left and right hands are swapped from MediaPipe's labels.
+  This was found by measurement: the swap lifted the same model on the same clips, and I have not
+  verified why against the MediaPipe documentation.
 - **Model.** A small transformer encoder with learned positional encoding and attention pooling
   over time. Trained on the official WLASL-100 split (1,442 train / 338 validation / 258 test
   clips) with temporal resampling, horizontal flip, spatial jitter and Gaussian noise.
@@ -77,8 +78,8 @@ still serve video. These are not webcam recordings.
 | correct first word on the tape, threshold 0.55 | 0% | 26.2% (16/61) |
 
 "Best-tick" is the tick with the highest confidence over the clip. The first run found two mismatches
-between the browser landmarks and the training landmarks. MediaPipe's Left and Right labels are for a
-mirrored image, and missing hands are zeros in the training data. Fixing both took the same model from
+between the browser landmarks and the training landmarks. MediaPipe's Left and Right labels landed in the opposite
+slots from the training data, and missing hands are zeros in the training data. Fixing both took the same model from
 near chance to the numbers above. The hand swap is what the measurements show, not something checked
 against the dataset's documentation. The per-clip output is `eval/webcam_eval_fixed.json`.
 Real webcams are still not measured.

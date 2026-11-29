@@ -112,9 +112,8 @@ export class Pipeline {
       const lm = { rh: null, lh: null, pose: null };
       if (handRes && handRes.landmarks) {
         for (let i = 0; i < handRes.landmarks.length; i++) {
-          // MediaPipe reports handedness for a mirrored selfie image. The camera stream is
-          // not mirrored, so its 'Left' is the signer's right hand. The training data uses
-          // the signer's own right hand first, hence the swap.
+          // Measured, not explained: with the labels used as-is, accuracy on the check clips
+          // was 4.9%; swapping Left and Right gave 31.1% (see eval/). The cause is not verified.
           const label = handRes.handedness[i][0].categoryName; // 'Left' | 'Right'
           const pts = handRes.landmarks[i];
           const isRight = label === 'Left';

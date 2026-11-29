@@ -21,10 +21,11 @@ window.runClip = async (vid, n) => {
     window.__ts = (window.__ts || 0) + 33.3; const ts = window.__ts;
     let h = null, po = null;
     try { h = p.hands.detectForVideo(cv, ts); po = p.pose.detectForVideo(cv, ts); } catch (e) {}
-    const feat = new Float32Array(150);
+    const FILL = window.__fill === undefined ? 0 : window.__fill, SWAP = window.__swap === undefined ? 1 : window.__swap;
+    const feat = new Float32Array(150); if (FILL !== 0) feat.fill(FILL);
     let has = false;
     if (h && h.landmarks) for (let j = 0; j < h.landmarks.length; j++) {
-      const off = h.handedness[j][0].categoryName === 'Left' ? 0 : 42;
+      const off = (h.handedness[j][0].categoryName === (SWAP ? 'Left' : 'Right')) ? 0 : 42;
       has = true;
       for (let k = 0; k < 21; k++) { feat[off+2*k] = h.landmarks[j][k].x; feat[off+2*k+1] = h.landmarks[j][k].y; }
     }
