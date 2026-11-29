@@ -1,0 +1,43 @@
+<!DOCTYPE html><meta charset="utf-8"><title>harness</title>
+<video id="v" muted playsinline style="width:640px"></video><canvas id="c"></canvas>
+<script type="module">
+import { Pipeline } from '../assets/js/pipeline.js';
+import { Recognizer } from '../assets/js/infer.js';
+const v = document.getElementById('v'), c = document.getElementById('c');
+const p = new Pipeline(v, c), r = new Recognizer();
+await p.loadModels('..');
+await r.load('../models/signet-100.onnx', '../models/labels.json');
+window.ready = true; window.__p = p;
+// Runs one clip through the real landmarkers, ring buffer and recognizer, ticking as the live loop does.
+window.runClip = async (vid, n) => {
+  p.clearBuffer(); r.reset(); p._lastTs = 0;
+  const ticks = [], emitted = [], FPS = 30, feats = [];
+  let lastTick = -1, frames = 0, handFrames = 0;
+  const img = new Image();
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+  for (let i = 1; i <= n; i++) {
+    await new Promise(res => { img.onload = res; img.onerror = res; img.src = `frames/${vid}/${String(i).padStart(4, '0')}.jpg`; });
+    cv.width = img.naturalWidth; cv.height = img.naturalHeight; cx.drawImage(img, 0, 0);
+    window.__ts = (window.__ts || 0) + 33.3; const ts = window.__ts;
+    let h = null, po = null;
+    try { h = p.hands.detectForVideo(cv, ts); po = p.pose.detectForVideo(cv, ts); } catch (e) {}
+    const feat = new Float32Array(150);
+    let has = false;
+    if (h && h.landmarks) for (let j = 0; j < h.landmarks.length; j++) {
+      const off = h.handedness[j][0].categoryName === 'Left' ? 0 : 42;
+      has = true;
+      for (let k = 0; k < 21; k++) { feat[off+2*k] = h.landmarks[j][k].x; feat[off+2*k+1] = h.landmarks[j][k].y; }
+    }
+    if (po && po.landmarks && po.landmarks[0]) for (let k = 0; k < 33; k++) { feat[84+2*k] = po.landmarks[0][k].x; feat[84+2*k+1] = po.landmarks[0][k].y; }
+    p.buffer.push(feat); feats.push(Array.from(feat, v => Math.round(v*1e4)/1e4)); if (p.buffer.length > 96) p.buffer.shift();
+    frames++; if (has) handFrames++;
+    const t = i / FPS;
+    if (t - lastTick >= 0.16) {
+      lastTick = t;
+      const o = await r.infer(p.buffer);
+      if (o) { ticks.push({ w: o.top[0].word, p: o.top[0].prob, top5: o.top.map(x => x.word) }); if (o.emitted) emitted.push(o.emitted.word); }
+    }
+  }
+  return { ticks, emitted, frames, handFrames, feats };
+};
+</script>

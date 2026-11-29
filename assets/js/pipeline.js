@@ -91,7 +91,7 @@ export class Pipeline {
     for (let k = 0; k < 21; k++) rh.push({ x: f[2 * k], y: f[2 * k + 1] });
     for (let k = 0; k < 21; k++) lh.push({ x: f[42 + 2 * k], y: f[42 + 2 * k + 1] });
     for (let k = 0; k < 33; k++) pose.push({ x: f[84 + 2 * k], y: f[84 + 2 * k + 1] });
-    const clean = arr => arr[0] && arr[0].x > -1.5 ? arr : null;
+    const clean = arr => (arr[0].x !== 0 || arr[0].y !== 0) ? arr : null;
     return { rh: clean(rh), lh: clean(lh), pose: clean(pose) };
   }
 
@@ -107,18 +107,23 @@ export class Pipeline {
         poseRes = this.pose.detectForVideo(v, ts);
       } catch (e) { /* skip frame */ }
       this._lastTs = ts;
-      const feat = new Float32Array(DIMS).fill(-2);
+      // Missing landmarks are zeros, the same encoding as the training landmarks.
+      const feat = new Float32Array(DIMS);
       const lm = { rh: null, lh: null, pose: null };
       if (handRes && handRes.landmarks) {
         for (let i = 0; i < handRes.landmarks.length; i++) {
+          // MediaPipe reports handedness for a mirrored selfie image. The camera stream is
+          // not mirrored, so its 'Left' is the signer's right hand. The training data uses
+          // the signer's own right hand first, hence the swap.
           const label = handRes.handedness[i][0].categoryName; // 'Left' | 'Right'
           const pts = handRes.landmarks[i];
-          const off = label === 'Right' ? 0 : 42;
+          const isRight = label === 'Left';
+          const off = isRight ? 0 : 42;
           for (let k = 0; k < 21; k++) {
             feat[off + 2 * k] = pts[k].x;
             feat[off + 2 * k + 1] = pts[k].y;
           }
-          if (label === 'Right') lm.rh = pts; else lm.lh = pts;
+          if (isRight) lm.rh = pts; else lm.lh = pts;
         }
       }
       if (poseRes && poseRes.landmarks && poseRes.landmarks[0]) {

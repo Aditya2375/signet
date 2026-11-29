@@ -2,9 +2,11 @@
 
 Word-level American Sign Language recognition that runs in the browser.
 
-**Live accuracy on a webcam is unmeasured.** The numbers below come from landmark sequences that
-were pulled from the WLASL test videos ahead of time, not from running this page's own hand and
-pose detectors on a camera feed. Read them as dataset numbers.
+**Two accuracy numbers, and they differ a lot.** On landmarks extracted from the WLASL test videos
+ahead of time, the model gets 65.9% top-1 (258 clips). Run through this page's own hand and pose
+detectors, on the 61 of those test clips whose videos could still be downloaded, it gets 32.8% top-1
+(95% CI 22.3-45.3). The second number is the one that matters for a camera, and it is measured on a
+small, biased subset, not on a webcam. See "Browser pipeline check" below.
 
 Open the page, allow the camera, sign one of 100 ASL words, and it shows up on a running
 transcript. There is no server. The landmark models and the network download once and run in
@@ -32,8 +34,9 @@ webcam ──► MediaPipe hand + pose landmarkers ──► 75 points × (x, y)
 ```
 
 - **Landmarks.** MediaPipe's hand landmarker (2 hands, 21 points each) and pose landmarker (33
-  body points) turn each frame into 150 numbers. A missing detection is marked explicitly (-2) so
-  the model can learn not to trust an incomplete frame.
+  body points) turn each frame into 150 numbers. A missing detection is zeros, the same
+  encoding the training landmarks use. Left and right hands are swapped from MediaPipe's labels,
+  because MediaPipe reports handedness for a mirrored image and the camera stream is not mirrored.
 - **Model.** A small transformer encoder with learned positional encoding and attention pooling
   over time. Trained on the official WLASL-100 split (1,442 train / 338 validation / 258 test
   clips) with temporal resampling, horizontal flip, spatial jitter and Gaussian noise.
@@ -56,11 +59,29 @@ serves, with landmarks extracted from the dataset videos in advance.
 
 The same values are in `models/meta.json`, which the site reads to fill its model card.
 
-**What they don't cover.** Nothing here runs the browser's own detectors over raw video. A
-webcam evaluation would mean re-extracting landmarks from the raw test videos with the exact
-browser models, and I haven't done that. Real cameras will differ: lighting, framing and signing
-speed all matter, and dataset clips are easier than a bedroom webcam. That is why top-5 is always
-on screen.
+**What the table above does not cover.** It uses pre-extracted dataset landmarks, not this page's
+own detectors. The next section is the check that does.
+
+## Browser pipeline check
+
+`eval/` runs real test clips through the site's own code (`pipeline.js` landmarkers, ring buffer,
+`infer.js` model, smoothing and threshold) in headless Chrome. Each clip is decoded at 30 fps and 540p,
+one frame at a time, so no frame is skipped. Only 61 of the 258 test videos could be downloaded (the
+rest are dead links, removed, or need a YouTube login), so this is a subset biased toward hosts that
+still serve video. These are not webcam recordings.
+
+| measure (61 clips) | before the fix | after the fix |
+|---|---|---|
+| best-tick top-1 | 3.3% (2/61) | 32.8% (20/61, 95% CI 22.3-45.3) |
+| best-tick top-5 | 9.8% | 45.9% (28/61) |
+| correct first word on the tape, threshold 0.55 | 0% | 26.2% (16/61) |
+
+"Best-tick" is the tick with the highest confidence over the clip. The first run found two mismatches
+between the browser landmarks and the training landmarks. MediaPipe's Left and Right labels are for a
+mirrored image, and missing hands are zeros in the training data. Fixing both took the same model from
+near chance to the numbers above. The hand swap is what the measurements show, not something checked
+against the dataset's documentation. The per-clip output is `eval/webcam_eval_fixed.json`.
+Real webcams are still not measured.
 
 **Method notes.** One training seed (379). The checkpoint is the best-validation one over 220
 epochs, so validation numbers lean optimistic. The test set was used for the final metrics and
@@ -79,7 +100,7 @@ confidence intervals, that gap is within noise. v1 is not shipped.
 difference 8e-6, top-1 agreement 258/258.
 
 **Perturbations.** Same test set, with inputs damaged the way a webcam damages them. These are
-test-set numbers, not webcam numbers.
+test-set numbers, not webcam numbers. They were run with dropped tracks marked -2, while the site now uses zeros for missing tracks, so they describe the model, not the current pipeline.
 
 | perturbation | v1 top-1 | v2 top-1 | v2 top-5 |
 |---|---|---|---|

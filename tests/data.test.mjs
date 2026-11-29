@@ -20,3 +20,7 @@ for (const s of samples) {
   for (const f of s.frames) assert.strictEqual(f.length, 150);
 }
 console.log(`data tests: passed (${labels.length} labels, ${samples.length} samples)`);
+
+// Missing landmarks are zeros in the training data and in the live pipeline, never -2.
+for (const s of samples) for (const f of s.frames) for (const v of f) assert.ok(v > -1.5, 'sample uses a -2 style missing marker');
+console.log('encoding test: passed');

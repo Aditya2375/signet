@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Signet - ASL word recognition in the browser, untested on webcams</title>
-<meta name="description" content="Signet tries to recognize 100 American Sign Language words from your webcam, in the browser, on your device. No upload, no server. Webcam accuracy is unmeasured.">
+<title>Signet - ASL word recognition in the browser, about 33% on a browser check</title>
+<meta name="description" content="Signet tries to recognize 100 American Sign Language words from your webcam, in the browser, on your device. No upload, no server. Measured at about 33% top-1 through the browser pipeline on a small test subset.">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="assets/css/main.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230a0b0d'/%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='%23d4a24c' stroke-width='1.5'/%3E%3Cpath d='M16 8 L16 24 M10 14 L16 8 L22 14' stroke='%23ede8df' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -28,8 +28,8 @@
   <p class="hero-kicker">American Sign Language · word-level · on-device</p>
   <h1 class="hero-title">Sign a word.<br><em>See what Signet makes of it.</em></h1>
   <p class="hero-sub">A webcam, a small neural network that runs in a browser tab, and 100 ASL words it
-  tries to recognize as you sign them. It scores 65.9% top-1 on a dataset test set; how it does on
-  your camera is untested. The video stays on your machine, because there is no server.</p>
+  tries to recognize as you sign them. It scores 65.9% top-1 on pre-extracted dataset landmarks and
+  about 33% through its own browser pipeline on a 61-clip subset; a real camera is untested. The video stays on your machine, because there is no server.</p>
   <div class="hero-cta">
     <a class="btn btn-solid" href="#studio">Open the studio</a>
     <a class="btn btn-ghost" href="#model">How it works</a>
@@ -143,7 +143,7 @@
       <tr><th>Test top-1</th><td id="mcTest1">...</td></tr>
       <tr><th>Test top-5</th><td id="mcTest5">...</td></tr>
       <tr><th>Validation top-1</th><td id="mcVal1">...</td></tr>
-      <tr><th>Live webcam accuracy</th><td><b>Not measured.</b> The numbers above come from landmarks extracted from the dataset videos beforehand, not from this page's own detectors on a camera feed.</td></tr>
+      <tr><th>Live webcam accuracy</th><td><b>Not measured on a camera.</b> The numbers above use landmarks extracted from the dataset videos beforehand. Through this page's own detectors, 61 test clips gave 32.8% top-1 (95% CI 22.3-45.3), 45.9% top-5. Only 61 of 258 videos were still downloadable, so treat it as a rough guide.</td></tr>
       <tr><th>Inference</th><td>ONNX Runtime Web (WebAssembly), on-device</td></tr>
       <tr><th>License</th><td>Code MIT. The model was trained on WLASL (C-UDA-1.0) and is credited to it. See <a href="models/NOTICE.md">notices</a>.</td></tr>
     </table>
